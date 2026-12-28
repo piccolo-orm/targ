@@ -56,6 +56,38 @@ class CLITest(TestCase):
             print_mock.assert_called_with(3)
 
     @patch("targ.CLI._get_cleaned_args")
+    def test_positional_and_named_args(self, _get_cleaned_args: MagicMock):
+        cli = CLI()
+        cli.register(add)
+
+        for args in (["--a=3", "4"], ["3", "--b=4"]):
+            with self.subTest(args=args), patch("builtins.print") as output:
+                _get_cleaned_args.return_value = ["add", *args]
+                cli.run()
+                output.assert_called_once_with(7)
+
+    @patch("targ.CLI._get_cleaned_args")
+    def test_skip_named_arg(self, _get_cleaned_args: MagicMock):
+        def show(a: int, b: str, c: int):
+            print(a, b, c)
+
+        cli = CLI()
+        cli.register(show)
+        _get_cleaned_args.return_value = ["show", "1", "--b=two", "3"]
+        with patch("builtins.print") as output:
+            cli.run()
+            output.assert_called_once_with(1, "two", 3)
+
+    @patch("targ.CLI._get_cleaned_args")
+    def test_excess_positional_args(self, _get_cleaned_args: MagicMock):
+        cli = CLI()
+        cli.register(add)
+        _get_cleaned_args.return_value = ["add", "--a=3", "4", "5"]
+        with patch("builtins.print"), self.assertRaises(SystemExit) as error:
+            cli.run()
+        self.assertEqual(error.exception.code, 1)
+
+    @patch("targ.CLI._get_cleaned_args")
     def test_run_solo(self, _get_cleaned_args: MagicMock):
         """
         Make sure a command is run correctly, when the CLI is in solo mode.
