@@ -208,8 +208,17 @@ class Command:
         annotations = get_type_hints(self.command)
 
         kwargs = arg_class.kwargs.copy()
+        arg_names = [
+            arg
+            for arg in inspect.getfullargspec(self.command).args
+            if arg not in kwargs
+        ]
         for index, value in enumerate(arg_class.args):
-            key = inspect.getfullargspec(self.command).args[index]
+            if index >= len(arg_names):
+                raise TypeError(
+                    f"Too many positional arguments for {self.command_name}."
+                )
+            key = arg_names[index]
             kwargs[key] = value
 
         cleaned_kwargs = {}
