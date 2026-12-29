@@ -593,3 +593,43 @@ class CLITest(TestCase):
                     ]
                     cli.run()
                     traceback_mock.assert_called_once()
+
+    @patch("targ.CLI._get_cleaned_args")
+    def test_named_and_positional_args_order(
+        self, _get_cleaned_args: MagicMock
+    ):
+        """
+        Make sure named arguments can be combined with positional arguments in
+        any order.
+        """
+
+        def add_nums(a: int, b: int):
+            print(f"{a + b}")
+
+        def combine(a: int, b: int, c: int):
+            print(f"{a}-{b}-{c}")
+
+        cli = CLI()
+        cli.register(add_nums)
+        cli.register(combine)
+
+        with patch("builtins.print", side_effect=print_) as print_mock:
+            configs: list[Config] = [
+                Config(params=["add_nums", "3", "--b=4"], output="7"),
+                Config(params=["add_nums", "--a=3", "4"], output="7"),
+                Config(params=["add_nums", "--b=4", "3"], output="7"),
+                Config(params=["combine", "--b=2", "1", "3"], output="1-2-3"),
+                Config(
+                    params=["combine", "--a=1", "2", "--c=3"], output="1-2-3"
+                ),
+            ]
+
+            for config in configs:
+                _get_cleaned_args.return_value = config.params
+                cli.run()
+                print_mock.assert_called_with(config.output)
+                print_mock.reset_mock()
+
+        with self.assertRaises(SystemExit):
+            _get_cleaned_args.return_value = ["add_nums", "--a=3", "4", "5"]
+            cli.run()
