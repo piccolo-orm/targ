@@ -1,7 +1,7 @@
 import dataclasses
 import decimal
 import sys
-from typing import Any, Optional, Union
+from typing import Any, List, Optional, Union
 from unittest import TestCase
 from unittest.mock import MagicMock, patch
 
@@ -31,6 +31,34 @@ class Config:
 
 
 class CLITest(TestCase):
+    def test_list_arguments(self):
+        received = []
+
+        def collect(names: List[str], counts: Optional[list[int]] = None):
+            received.append((names, counts))
+
+        cli = CLI()
+        cli.register(collect)
+        with patch("sys.argv", ["app", '["a,b", "c d"]', "--counts=[1,2]"]):
+            cli.run(solo=True)
+        with patch("sys.argv", ["app", "[]"]):
+            cli.run(solo=True)
+        self.assertEqual(received, [(["a,b", "c d"], [1, 2]), ([], None)])
+
+    def test_invalid_list_argument(self):
+        received = []
+
+        def collect(names: list[str]):
+            received.append(names)
+
+        cli = CLI()
+        cli.register(collect)
+        with patch("sys.argv", ["app", '"not an array"']), patch(
+            "builtins.print"
+        ), self.assertRaises(SystemExit):
+            cli.run(solo=True)
+        self.assertEqual(received, [])
+
     def test_register(self):
         """
         Make sure a command can be registered.

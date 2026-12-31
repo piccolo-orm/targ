@@ -212,22 +212,25 @@ class Command:
             key = inspect.getfullargspec(self.command).args[index]
             kwargs[key] = value
 
-        cleaned_kwargs = {}
+        cleaned_kwargs: dict[str, Any] = {}
 
         for key, value in kwargs.items():
             annotation = annotations.get(key)
-            # This only works with basic types like str at the moment.
-
-            if annotation in CONVERTABLE_TYPES:
-                value = annotation(value)
-            elif get_origin(annotation) in [Union, UnionType]:  # type: ignore
+            if get_origin(annotation) in [Union, UnionType]:  # type: ignore
                 # Union is used to detect Optional
                 inner_annotations = get_args(annotation)
                 filtered = [i for i in inner_annotations if i is not NoneType]
                 if len(filtered) == 1:
                     annotation = filtered[0]
-                    if annotation in CONVERTABLE_TYPES:
-                        value = annotation(value)
+
+            if annotation in CONVERTABLE_TYPES:
+                value = annotation(value)
+            elif annotation is list or get_origin(annotation) is list:
+                items = json.loads(value) if isinstance(value, str) else value
+                if not isinstance(items, list):
+                    raise ValueError(f"{key} must be a JSON array")
+                cleaned_kwargs[key] = items
+                continue
 
             cleaned_kwargs[key] = value
 
