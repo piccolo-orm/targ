@@ -8,6 +8,7 @@ Targ currently supports basic Python types:
 * bool
 * float
 * Decimal
+* list
 * Optional
 
 You should specify a type annotation for each function argument, so Targ can
@@ -133,6 +134,27 @@ Example usage:
 
     >>> python main.py compound_interest 0.05 5
     0.2762815625
+
+-------------------------------------------------------------------------------
+
+list
+----
+
+Pass a JSON array as a single argument. Quoting the array keeps spaces and
+commas inside each name. The same syntax works with ``typing.List`` and with
+optional list arguments. Items retain their JSON types.
+
+.. code-block:: python
+
+    def greet(names: list[str]):
+        for name in names:
+            print(f"Hello {name}")
+
+.. code-block:: bash
+
+    >>> python main.py greet '["Ada", "Grace Hopper"]'
+    Hello Ada
+    Hello Grace Hopper
 
 -------------------------------------------------------------------------------
 
